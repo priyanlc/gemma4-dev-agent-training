@@ -1,0 +1,14 @@
+gemma4-dev-agent-training
+Copyright 2026 Priyan Chandrapala
+
+Split on 2026-12-01 from autoresearch-agent-config, now gemma4-dev-agent-prompt-tuning (same author, Apache License 2.0).
+
+The submission bundles under grpo/bundles/ descend from
+"Gemma 4 Agent: Budget-Fit Single Agent" by Wilmer E. Henao (Kaggle user verracodeguacas),
+https://www.kaggle.com/code/verracodeguacas/gemma-4-agent-budget-fit-single-agent,
+licensed under the Apache License, Version 2.0. Modifications are recorded in git history.
+
+factory/select_candidates.py reads two task sources, neither stored in this repository:
+- nebius/SWE-rebench (filtered split), licensed under CC BY 4.0;
+- the 165 validation tasks of the Kaggle dataset "gemma-4-task-soundness-and-local-results" by Dmitrii Gluzdov,
+  licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/.

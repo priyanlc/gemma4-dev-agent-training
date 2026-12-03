@@ -1,0 +1,20 @@
+# Competition data and anything derived from it never enters this repo (see README "Licensing").
+data/
+results/**
+!results/.gitkeep
+!results/*/
+!results/*/metrics.json
+logs/*
+!logs/.gitkeep
+traces/
+*.whl
+*.tar
+*.tar.gz
+submission.zip
+bundles-seeded/
+# local
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.claude/settings.local.json

@@ -1,0 +1,498 @@
+{
+ "episodes": 672,
+ "trained_eps": 601,
+ "lost_by_kind": {
+  "infra": 69,
+  "other": 2
+ },
+ "scorable_but_untrained": {
+  "('infra', 0.0)": 26
+ },
+ "trained_by_kind": {
+  "ok": 486,
+  "timeout": 101,
+  "turns": 9,
+  "infra": 1,
+  "calls": 4
+ },
+ "trained_infra": [
+  [
+   0,
+   "fsspec__filesystem_spec-1202",
+   "Sandbox execution error: litellm.ContextWindowExceededError: litellm.BadRequestError: Cont"
+  ]
+ ],
+ "steps": [
+  {
+   "step": 0,
+   "trained": 81,
+   "lost": 15,
+   "pass_rate": 0.469,
+   "empty": 0.111,
+   "progress_fired": 0.256,
+   "timeout": 0.148
+  },
+  {
+   "step": 1,
+   "trained": 50,
+   "lost": 46,
+   "pass_rate": 0.4,
+   "empty": 0.18,
+   "progress_fired": 0.133,
+   "timeout": 0.1
+  },
+  {
+   "step": 2,
+   "trained": 87,
+   "lost": 9,
+   "pass_rate": 0.356,
+   "empty": 0.149,
+   "progress_fired": 0.036,
+   "timeout": 0.149
+  },
+  {
+   "step": 3,
+   "trained": 96,
+   "lost": 0,
+   "pass_rate": 0.688,
+   "empty": 0.146,
+   "progress_fired": 0.0,
+   "timeout": 0.125
+  },
+  {
+   "step": 4,
+   "trained": 96,
+   "lost": 0,
+   "pass_rate": 0.583,
+   "empty": 0.104,
+   "progress_fired": 0.0,
+   "timeout": 0.167
+  },
+  {
+   "step": 5,
+   "trained": 96,
+   "lost": 0,
+   "pass_rate": 0.458,
+   "empty": 0.188,
+   "progress_fired": 0.096,
+   "timeout": 0.24
+  },
+  {
+   "step": 6,
+   "trained": 95,
+   "lost": 1,
+   "pass_rate": 0.484,
+   "empty": 0.2,
+   "progress_fired": 0.184,
+   "timeout": 0.211
+  }
+ ],
+ "ss_share": {
+  "p": 0.9107,
+  "q": 0.0051,
+  "e": 0.0199,
+  "pq": -0.0373,
+  "pe": 0.101,
+  "qe": 0.0006
+ },
+ "groups": {
+  "mixed": 68,
+  "mixed_ss": 0.996,
+  "all-fail": 9,
+  "all-fail_ss": 0.004,
+  "all-fail_with_shaping_spread": 8,
+  "all-pass": 7,
+  "all-pass_ss": 0.0
+ },
+ "corr_A_Apass": 0.9877,
+ "sign_flips": 0,
+ "fail_outranks_pass": 0,
+ "progress_fired": [
+  31,
+  300
+ ],
+ "progress_values": [
+  [
+   0.5,
+   16
+  ],
+  [
+   0.75,
+   5
+  ],
+  [
+   0.33,
+   4
+  ],
+  [
+   1.0,
+   3
+  ],
+  [
+   0.25,
+   1
+  ],
+  [
+   0.72,
+   1
+  ],
+  [
+   0.61,
+   1
+  ]
+ ],
+ "progress_over_budget_passes": 3,
+ "progress_rate_fails_in_mixed_groups": [
+  31,
+  242
+ ],
+ "progress_rate_fails_in_allfail_groups": [
+  0,
+  58
+ ],
+ "fails_progress_vs_not": {
+  "localisation": [
+   0.968,
+   0.489
+  ],
+  "coverage": [
+   0.79,
+   0.238
+  ]
+ },
+ "empty": [
+  92,
+  601
+ ],
+ "empty_by_kind": {
+  "timeout": 45,
+  "infra": 1,
+  "ok": 42,
+  "turns": 1,
+  "calls": 3
+ },
+ "empty_ok_calls": [
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36
+ ],
+ "timeout_share_empty_vs_nonempty_fail": [
+  0.489,
+  0.269
+ ],
+ "rows_by_kind": {
+  "edit": {
+   "n": 584,
+   "share": 0.486,
+   "tokens_mean": 962,
+   "weight_mean": 0.997,
+   "grad_mass_share": 0.671
+  },
+  "read": {
+   "n": 439,
+   "share": 0.366,
+   "tokens_mean": 331,
+   "weight_mean": 0.966,
+   "grad_mass_share": 0.154
+  },
+  "check": {
+   "n": 129,
+   "share": 0.107,
+   "tokens_mean": 758,
+   "weight_mean": 1.074,
+   "grad_mass_share": 0.156
+  },
+  "submit": {
+   "n": 29,
+   "share": 0.024,
+   "tokens_mean": 919,
+   "weight_mean": 0.813,
+   "grad_mass_share": 0.018
+  },
+  "test": {
+   "n": 18,
+   "share": 0.015,
+   "tokens_mean": 70,
+   "weight_mean": 0.889,
+   "grad_mass_share": 0.001
+  },
+  "text": {
+   "n": 2,
+   "share": 0.002,
+   "tokens_mean": 96,
+   "weight_mean": 0.733,
+   "grad_mass_share": 0.0
+  }
+ },
+ "episodes_with_edit_row": [
+  544,
+  601
+ ],
+ "zero_adv_rows": 110,
+ "is": [
+  {
+   "step": 0,
+   "ess": 0.735,
+   "clamp_low": 21,
+   "clamp_high": 7,
+   "mean_log_ratio": -0.212,
+   "long_third_w": 1.112,
+   "edit_w": 1.085
+  },
+  {
+   "step": 1,
+   "ess": 0.697,
+   "clamp_low": 19,
+   "clamp_high": 3,
+   "mean_log_ratio": -0.448,
+   "long_third_w": 0.744,
+   "edit_w": 0.873
+  },
+  {
+   "step": 2,
+   "ess": 0.731,
+   "clamp_low": 18,
+   "clamp_high": 7,
+   "mean_log_ratio": -0.181,
+   "long_third_w": 1.142,
+   "edit_w": 1.046
+  },
+  {
+   "step": 3,
+   "ess": 0.804,
+   "clamp_low": 16,
+   "clamp_high": 3,
+   "mean_log_ratio": -0.443,
+   "long_third_w": 0.861,
+   "edit_w": 0.978
+  },
+  {
+   "step": 4,
+   "ess": 0.73,
+   "clamp_low": 23,
+   "clamp_high": 7,
+   "mean_log_ratio": -0.29,
+   "long_third_w": 1.045,
+   "edit_w": 1.024
+  },
+  {
+   "step": 5,
+   "ess": 0.76,
+   "clamp_low": 18,
+   "clamp_high": 3,
+   "mean_log_ratio": -0.366,
+   "long_third_w": 0.903,
+   "edit_w": 0.941
+  },
+  {
+   "step": 6,
+   "ess": 0.759,
+   "clamp_low": 26,
+   "clamp_high": 2,
+   "mean_log_ratio": -0.327,
+   "long_third_w": 0.943,
+   "edit_w": 0.988
+  }
+ ],
+ "over_budget": {
+  "(True, 0.0)": 3,
+  "(False, 0.0)": 6
+ },
+ "repeats_1121a": [
+  [
+   "asottile__pyupgrade-933",
+   [
+    0.0,
+    0.12
+   ],
+   [
+    0,
+    6
+   ]
+  ],
+  [
+   "catalystneuro__neuroconv-761",
+   [
+    1.0,
+    1.0
+   ],
+   [
+    0,
+    6
+   ]
+  ],
+  [
+   "jpadilla__pyjwt-1040",
+   [
+    0.5,
+    0.38
+   ],
+   [
+    1,
+    6
+   ]
+  ],
+  [
+   "model-bakers__model_bakery-480",
+   [
+    0.0,
+    0.0
+   ],
+   [
+    3,
+    6
+   ]
+  ],
+  [
+   "burnash__gspread-1402",
+   [
+    1.0,
+    1.0
+   ],
+   [
+    3,
+    6
+   ]
+  ],
+  [
+   "zarr-developers__VirtualiZarr-179",
+   [
+    0.75,
+    0.62
+   ],
+   [
+    3,
+    6
+   ]
+  ],
+  [
+   "collective__zpretty-132",
+   [
+    0.62,
+    0.71
+   ],
+   [
+    5,
+    6
+   ]
+  ]
+ ],
+ "vs_1120b": {
+  "tasks": 51,
+  "mean_1120b": 0.533,
+  "mean_1121a": 0.456,
+  "mean_diff": -0.077,
+  "sd_diff": 0.227,
+  "up": 17,
+  "down": 31,
+  "ci95": 0.062
+ },
+ "effort_by_step": [
+  [
+   0,
+   1076.855,
+   457.708
+  ],
+  [
+   1,
+   906.272,
+   349.903
+  ],
+  [
+   2,
+   793.122,
+   317.309
+  ],
+  [
+   3,
+   789.966,
+   309.052
+  ],
+  [
+   4,
+   1042.967,
+   410.881
+  ],
+  [
+   5,
+   1180.926,
+   440.675
+  ],
+  [
+   6,
+   905.226,
+   363.269
+  ]
+ ],
+ "train_log": [
+  [
+   1,
+   0.0081,
+   0.917
+  ],
+  [
+   2,
+   0.1413,
+   0.917
+  ],
+  [
+   3,
+   0.1579,
+   1.0
+  ],
+  [
+   4,
+   0.0026,
+   0.833
+  ],
+  [
+   5,
+   0.0098,
+   0.833
+  ],
+  [
+   6,
+   0.0164,
+   1.0
+  ]
+ ]
+}

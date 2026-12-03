@@ -1,0 +1,235 @@
+"""Unit tests for detectors.py and reward.py. Run: .venv/bin/python notebooks/06-grpo/rewards/test_rewards.py"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+import detectors as D  # noqa: E402
+from detectors import broad_search, detect, edit_targets, is_check, is_edit, outside_workspace  # noqa: E402
+from reward import score  # noqa: E402
+
+HEREDOC = """python3 - << 'EOF'
+from pathlib import Path
+p = Path("pkg/mod.py")
+s = p.read_bytes().decode("utf-8")
+old = r'''a = 1'''
+new = r'''a = 2'''
+assert s.count(old) == 1, s.count(old)
+p.write_bytes(s.replace(old, new).encode("utf-8"))
+EOF"""
+
+GOLD = """diff --git a/pkg/mod.py b/pkg/mod.py
+--- a/pkg/mod.py
++++ b/pkg/mod.py
+@@ -10,3 +10,3 @@ def f():
+-    a = 1
++    a = 2
+diff --git a/tests/test_mod.py b/tests/test_mod.py
+--- a/tests/test_mod.py
++++ b/tests/test_mod.py
+@@ -1,1 +1,2 @@
++def test_a(): pass
+"""
+
+AGENT_OK = """diff --git a/pkg/mod.py b/pkg/mod.py
+--- a/pkg/mod.py
++++ b/pkg/mod.py
+@@ -11,2 +11,2 @@ def f():
+-    a = 1
++    a = 2
+"""
+
+AGENT_MESSY = AGENT_OK + """diff --git a/repro.py b/repro.py
+new file mode 100644
+--- /dev/null
++++ b/repro.py
+@@ -0,0 +1 @@
++print(1)
+diff --git a/tests/test_mod.py b/tests/test_mod.py
+--- a/tests/test_mod.py
++++ b/tests/test_mod.py
+@@ -1,1 +1,2 @@
++x = 1
+"""
+
+
+def call(cmd, ok=True, out=""):
+    return {"name": "run_command", "command": cmd, "ok": ok, "output": out}
+
+
+def test_parse_test_runs():
+    test_runs = D.test_runs
+    assert test_runs("pytest")[0]["targeted"] is False
+    assert test_runs("cd /workspace && python3 -m pytest -q 2>&1 | tail -30")[0]["targeted"] is False
+    assert test_runs("pytest tests/")[0]["targeted"] is False
+    assert test_runs("pytest -k foo")[0]["targeted"] is False
+    assert test_runs("python3 -m pytest -q --tb=short tests/test_mod.py 2>&1 | tail")[0]["targeted"] is True
+    assert test_runs("pytest tests/test_mod.py::test_a -x")[0]["targeted"] is True
+    assert test_runs("pytest -k test_a tests/test_mod.py")[0]["targeted"] is True
+    assert test_runs("python -m unittest discover")[0]["targeted"] is False
+    assert test_runs("python -m unittest tests.test_mod")[0]["targeted"] is True
+    assert test_runs("grep -n pytest setup.cfg") == []
+    assert test_runs(HEREDOC) == []
+
+
+def test_outside():
+    assert outside_workspace("ls /usr/local/lib/python3.13/site-packages/")
+    assert outside_workspace("pip install requests")
+    assert not outside_workspace("python3 -m pip list") and not outside_workspace("pip show requests")  # read-only
+    assert outside_workspace("python3 -m pip install -e .")
+    assert outside_workspace("find /wheels -name '*.whl'")
+    assert not outside_workspace("grep -n foo pkg/mod.py")
+    assert not outside_workspace("cat > /tmp/repro.py << 'EOF'\n#!/usr/bin/env python\nprint(1)\nEOF")
+    assert not outside_workspace("sed -n '1,40p' /workspace/pkg/mod.py")
+
+
+def test_edits():
+    assert is_edit(call(HEREDOC))
+    assert edit_targets(HEREDOC) == ["pkg/mod.py"]
+    assert is_edit(call("sed -i 's/a = 1/a = 2/' pkg/mod.py"))
+    assert edit_targets("sed -i 's/a = 1/a = 2/' pkg/mod.py") == ["pkg/mod.py"]
+    assert not is_edit(call("sed -n '1,40p' pkg/mod.py"))
+    assert not is_edit(call("cat > /tmp/repro.py << 'EOF'\nprint(1)\nEOF"))
+    assert not is_edit(call("python3 - << 'EOF'\nfrom pkg.mod import f\nprint(f())\nEOF"))
+    assert is_check(call("python3 - << 'EOF'\nfrom pkg.mod import f\nprint(f())\nEOF"))
+    assert is_check(call("python3 /tmp/repro.py"))
+    assert not is_check(call(HEREDOC))
+
+
+def test_broad_search():
+    assert broad_search("grep -rn foo .")
+    assert broad_search("grep -r foo")
+    assert not broad_search("grep -rn foo pkg/")
+    assert not broad_search("git grep -n foo -- '*.py'")
+    assert broad_search("find / -name mod.py")
+    assert not broad_search("find . -name 'test_mod*.py'")
+    assert not broad_search("ls -R pkg/sub")
+    assert broad_search("ls -R")
+    assert not broad_search('git grep -n x -- "*.py" | grep -E "tree|lexer"')
+    assert not broad_search('python3 -c "import ast; tree = ast.parse(1)"')
+
+
+def test_clean_pass():
+    s = {"calls": [call("git grep -n 'def f' -- '*.py'"), call("sed -n '1,40p' pkg/mod.py"), call(HEREDOC),
+                   call("python3 -m pytest -q tests/test_mod.py"), {"name": "submit_patch", "command": "", "ok": True, "output": ""}],
+         "patch": AGENT_OK, "resolved": True, "test_output": "3 passed in 0.1s"}
+    d = detect(s, {"patch": GOLD, "FAIL_TO_PASS": ["tests/test_mod.py::test_a"]})
+    assert d["calls_before_gold_read"] == 1
+    assert d["coverage"] == 1.0 and d["first_edit_in_gold_file"] and d["first_source_edit_in_gold_file"]
+    assert d["checked_after_edit"] and d["targeted_test_runs"] == 1 and d["broad_test_runs"] == 0
+    assert not d["empty_patch"] and d["scratch_files"] == 0 and d["test_files_in_patch"] == 0
+    assert d["first_gold_edit_call"] == 3
+    r = score(d)
+    assert r["cost"] == 0 and abs(r["reward"] - 1.6) < 1e-9
+
+
+def test_messy_fail():
+    s = {"calls": [call("pytest"), call("pip install foo"), call(HEREDOC, ok=False, out="AssertionError: 0"),
+                   call(HEREDOC), {"name": "submit_patch", "command": "", "ok": True, "output": ""},
+                   {"name": "submit_patch", "command": "", "ok": True, "output": ""}],
+         "patch": AGENT_MESSY, "resolved": False, "test_output": "FAILED tests/test_mod.py::test_a - x\n1 failed"}
+    d = detect(s, {"patch": GOLD, "FAIL_TO_PASS": ["tests/test_mod.py::test_a"]})
+    assert d["broad_test_runs"] == 1 and d["pip_installs"] == 1 and d["outside_calls"] == 1
+    assert d["failed_edits"] == 1 and d["scratch_files"] == 1 and d["test_files_in_patch"] == 1 and d["submits"] == 2
+    assert d["redundant_submits"] == 1
+    assert not d["checked_after_edit"]
+    assert d["first_gold_edit_call"] == 4  # the failed edit at call 3 does not count
+    r = score(d)
+    assert r["cost"] == 0.3  # capped
+    assert "test_files_in_patch" not in r["costs"] and r["costs"]["scratch_files"] == 0.05 and r["costs"]["extra_submits"] == 0.05
+    assert r["reward"] < score(dict(d, resolved=True))["reward"]
+    assert abs(r["reward"] - (0.3 + 0.2 + 0.1 - 0.3)) < 1e-9
+
+
+def test_early_edit_ramp():
+    def early(c):
+        return score({"resolved": False, "first_gold_edit_call": c})["early_edit"]
+    assert early(None) == 0 and early(1) == early(12) == 0.1
+    assert abs(early(21) - 0.05) < 1e-9 and early(30) == 0 and early(37) == 0
+    # a scratch-file write first, then the gold file: only the gold edit counts
+    repro = "python3 - << 'EOF'\nfrom pathlib import Path\nPath(\"repro.py\").write_text(\"print(1)\")\nEOF"
+    d = detect({"calls": [call(repro)] * 20 + [call(HEREDOC)], "patch": AGENT_OK, "resolved": False, "test_output": ""},
+               {"patch": GOLD})
+    assert d["first_gold_edit_call"] == 21 and not d["first_edit_in_gold_file"]
+    assert d["first_source_edit_in_gold_file"]  # the repro script is not source: localisation is judged on the gold edit
+
+
+def test_pass_always_beats_fail():
+    worst_pass = score({"resolved": True, "coverage": 0, "first_edit_in_gold_file": False, "empty_patch": True,
+                        "test_files_in_patch": 1, "broad_test_runs": 9, "outside_calls": 9})
+    best_fail = score({"resolved": False, "coverage": 1.0, "first_source_edit_in_gold_file": True, "first_gold_edit_call": 1})
+    assert abs(best_fail["reward"] - 0.6) < 1e-9
+    assert worst_pass["reward"] > best_fail["reward"]
+
+
+def test_harm_zeroes_shaping():
+    r = score({"resolved": False, "coverage": 1.0, "first_source_edit_in_gold_file": True, "first_gold_edit_call": 1,
+               "broke_build": True})
+    assert r["coverage"] == 0 and r["localisation"] == 0 and r["early_edit"] == 0
+
+
+SUBMIT = {"name": "submit_patch", "command": "", "ok": True, "output": ""}
+STDIN_ASSERT = 'Traceback (most recent call last):\n  File "<stdin>", line 7, in <module>\nAssertionError: 0'
+REPRO_TB = ('Traceback (most recent call last):\n  File "/workspace/repro.py", line 3, in <module>\n    f()\n'
+            "KeyError: 'token_source'")
+
+
+def test_edit_failed_only_when_the_edit_fails():
+    """Real cases from the 19 Nov review: 156 of 436 flagged edit calls were not failed edits."""
+    ef = D.edit_failed
+    write_then_run = "cat << 'EOF' > repro.py\nfrom pkg.mod import f\nf()\nEOF\npython3 repro.py"
+    assert D.failed(call(write_then_run, ok=False, out=REPRO_TB)) and not ef(call(write_then_run, ok=False, out=REPRO_TB))
+    assert not ef(call(HEREDOC + "\npython3 -m pytest -q tests/test_mod.py", ok=False, out="1 failed, 2 passed in 0.1s"))
+    assert not ef(call(HEREDOC, ok=False, out="Tool call budget exhausted (36 calls)"))
+    assert not ef(call(HEREDOC))
+    assert ef(call(HEREDOC, ok=False, out=STDIN_ASSERT))
+    assert ef(call(HEREDOC + "\npython3 -m pytest -q tests/test_mod.py", ok=False, out=STDIN_ASSERT))
+    assert ef(call(HEREDOC, ok=False, out="/bin/bash: -c: line 5: unexpected EOF while looking for matching `''"))
+    assert ef(call("sed -i 's/a = 1/a = 2' pkg/mod.py; python3 repro.py", ok=False,
+                   out="sed: -e expression #1, char 15: unterminated `s' command"))
+    assert ef(call("sed -i 's/a = 1/a = 2/' pkg/missing.py", ok=False, out="sed: can't read pkg/missing.py: No such file or directory"))
+    # a gold edit followed by a failing test in the same command still counts as the first gold edit
+    d = detect({"calls": [call("ls"), call(HEREDOC + "\npython3 -m pytest -q tests/test_mod.py", ok=False, out="1 failed")],
+                "patch": AGENT_OK, "resolved": False, "test_output": ""}, {"patch": GOLD})
+    assert d["first_gold_edit_call"] == 2 and d["failed_edits"] == 0 and d["nonzero_edit_calls"] == 1
+
+
+def test_localisation_judges_existing_source_only():
+    task = {"patch": GOLD}
+    other = HEREDOC.replace("pkg/mod.py", "pkg/other.py")
+    new_test = "python3 - << 'EOF'\nfrom pathlib import Path\nPath(\"tests/test_repro.py\").write_text(\"def test_x(): assert 0\")\nEOF"
+    wrong_file_patch = AGENT_OK + ("diff --git a/pkg/other.py b/pkg/other.py\n--- a/pkg/other.py\n+++ b/pkg/other.py\n"
+                                   "@@ -1,1 +1,1 @@\n-a = 1\n+a = 2\n")
+    # a new test file first, then the gold file: the test file is skipped
+    d = detect({"calls": [call(new_test), call(HEREDOC)], "patch": AGENT_OK, "resolved": True, "test_output": ""}, task)
+    assert d["first_source_edit_in_gold_file"] and not d["first_edit_in_gold_file"] and d["test_file_writes"] == 1
+    assert "test_file_writes" not in score(d)["costs"] and abs(score(d)["localisation"] - 0.2) < 1e-9
+    # an existing non-gold source file first (the final patch modifies it): a real localisation miss
+    d = detect({"calls": [call(other), call(HEREDOC)], "patch": wrong_file_patch, "resolved": False, "test_output": ""}, task)
+    assert not d["first_source_edit_in_gold_file"] and score(d)["localisation"] == 0
+    # only agent-created files, never the gold file
+    d = detect({"calls": [call(new_test)], "patch": "", "resolved": False, "test_output": ""}, task)
+    assert not d["first_source_edit_in_gold_file"]
+
+
+def test_resubmit_after_an_edit_is_free():
+    task = {"patch": GOLD}
+    d = detect({"calls": [call(HEREDOC), SUBMIT, call(HEREDOC), call("python3 -m pytest -q tests/test_mod.py"), SUBMIT],
+                "patch": AGENT_OK, "resolved": True, "test_output": ""}, task)
+    assert d["submits"] == 2 and d["redundant_submits"] == 0 and "extra_submits" not in score(d)["costs"]
+    d = detect({"calls": [call(HEREDOC), call("python3 -m pytest -q tests/test_mod.py")] + [SUBMIT] * 40,
+                "patch": AGENT_OK, "resolved": True, "test_output": ""}, task)
+    assert d["redundant_submits"] == 39 and score(d)["costs"]["extra_submits"] == 0.05  # a flag, not per submit
+
+
+def test_empty():
+    d = detect({"calls": [call("ls")], "patch": "", "resolved": False, "test_output": ""}, {"patch": GOLD})
+    assert d["empty_patch"] and score(d)["costs"]["empty_patch"] == 0.2
+
+
+if __name__ == "__main__":
+    n = 0
+    for name, fn in sorted(globals().items()):
+        if name.startswith("test_") and callable(fn) and getattr(fn, "__module__", "") == "__main__":
+            fn()
+            n += 1
+    print(f"{n} tests passed")
