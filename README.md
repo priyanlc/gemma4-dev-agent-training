@@ -3,10 +3,6 @@
 Adapter training for a Gemma 4 31B coding agent (Kaggle Gemma 4 Developer Agent competition): rejection-sampled SFT
 and GRPO with LoRA, the rollout and dataset tooling they use, and the RunPod scripts that ran them.
 
-Split on 2026-12-01 from `autoresearch-agent-config`, now [`priyanlc/gemma4-dev-agent-prompt-tuning`](https://github.com/priyanlc/gemma4-dev-agent-prompt-tuning)
-(the former `grpo` branch). Prompt and bundle tuning stays there. This public copy is a snapshot of the code as of
-2026-12-03, without the development history.
-
 ## Layout
 
 | Path | Contents |
